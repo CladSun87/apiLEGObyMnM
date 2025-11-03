@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="style.css">
+  <title>Detalles del Set</title>
+</head>
+<body>
+  <header class="HeaderPrincipal">
+    <h1 class="TituloPrincipal">Detalles del Set</h1>
+    <button onclick="window.history.back()" class="BotonVolver">Volver al Catálogo</button>
+  </header>
+  <main class="CajaDetalles">
+    <section id="contenedorDetalles">
+      <p>Cargando detalles...</p>
+    </section>
+
+    <section class="ColumnaPiezas"> 
+      <h3>Piezas del Set</h3> 
+      <div class="ListaPiezasScroll" id="listaDePiezas"> 
+        <p>Cargando piezas...</p> 
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const CLAVE_API = '1e6240a0d3dc2d161d3463cf24e830a8';
+    const URL_BASE = 'https://rebrickable.com/api/v3/lego';
+    const parametrosURL = new URLSearchParams(window.location.search); 
+    const numeroSetDetalle = parametrosURL.get('set_num'); 
+
+    async function obtenerDatosAPI(rutaAPI) { 
+      const respuestaAPI = await fetch(URL_BASE + rutaAPI, { 
+        headers: { 'Authorization': `key ${CLAVE_API}` }
+      });
+      if (!respuestaAPI.ok) throw new Error('Error en la API');
+      return respuestaAPI.json();
+    }
+
+    async function mostrarDetallesDelSet() { 
+      const contenedorInfoSet = document.getElementById('contenedorDetalles'); 
+      const contenedorListaPiezas = document.getElementById('listaDePiezas'); 
+
+      try {
+        const infoSet = await obtenerDatosAPI(`/sets/${numeroSetDetalle}/`); 
+        contenedorInfoSet.innerHTML = `
+          <div class="DetallesSet">
+            <img src="${infoSet.set_img_url || 'https://via.placeholder.com/300'}" alt="${infoSet.name}">
+            <h2>${infoSet.name}</h2>
+            <p><strong>ID:</strong> ${infoSet.set_num}</p>
+            <p><strong>Piezas:</strong> ${infoSet.num_parts || 'N/A'}</p>
+          </div>
+        `;
+
+        const datosPiezas = await obtenerDatosAPI(`/sets/${numeroSetDetalle}/parts/`); 
+        contenedorListaPiezas.innerHTML = datosPiezas.results.map(unaPieza => ` 
+          <div class="ItemPieza">
+            <img src="${unaPieza.part.part_img_url || 'https://via.placeholder.com/100'}" alt="${unaPieza.part.name}">
+            <div>
+              <p><strong>${unaPieza.part.name}</strong></p> 
+              <p>Color: ${unaPieza.color.name}</p> 
+            </div>
+            <p>x${unaPieza.quantity}</p> 
+          </div>
+        `).join('');
+      } catch (error) {
+        contenedorInfoSet.innerHTML = '<p>Error al cargar los detalles.</p>'; 
+        contenedorListaPiezas.innerHTML = '<p>Error al cargar las piezas.</p>'; 
+      }
+    }
+
+    mostrarDetallesDelSet();
+  </script>
+</body>
+</html>

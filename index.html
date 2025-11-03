@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="style.css">
+  <title>Catálogo de Sets</title>
+</head>
+<body>
+  <header class="HeaderPrincipal">
+    <img src="mnm.jpg" alt="Logo MNM" class="logo">
+    <h1 class="TituloPrincipal">Catálogo de Sets</h1>
+  </header>
+  <main>
+    <div>
+      <label for="tematica">Temática:</label>
+      <select id="tematica">
+        <option>Cargando...</option>
+      </select>
+      <button id="cargarSets">Cargar Sets</button>
+    </div>
+    <div id="catalogo" class="CajaSets">
+      <p>Selecciona una temática para ver los sets.</p>
+    </div>
+    <button id="cargarMas" class="BotonCargarMas" style="display: none;">Cargar Más</button>
+  </main>
+  <script>
+    const CLAVE_API = '1e6240a0d3dc2d161d3463cf24e830a8';
+    const URL_BASE = 'https://rebrickable.com/api/v3/lego';
+    let numeroPagina = 1; 
+    let idTemaSeleccionado = ''; 
+
+    function obtenerDatos(ruta) { 
+      return fetch(URL_BASE + ruta, {
+        headers: { 'Authorization': `key ${CLAVE_API}` }
+      }).then(respuesta => respuesta.json()); 
+    }
+
+    function cargarTematicasAlSelect() { 
+      const selectorTemas = document.getElementById('tematica'); 
+      obtenerDatos('/themes/?page_size=500').then(datos => { 
+        selectorTemas.innerHTML = '<option value="">Mostrar todos</option>';
+        datos.results.forEach(unTema => { 
+          const opcionHTML = document.createElement('option'); 
+          opcionHTML.value = unTema.id;
+          opcionHTML.textContent = unTema.name;
+          selectorTemas.appendChild(opcionHTML);
+        });
+      }).catch(() => {
+        selectorTemas.innerHTML = '<option>Error al cargar</option>';
+      });
+    }
+
+    function mostrarSets() { 
+      const contenedorCatalogo = document.getElementById('catalogo'); 
+      const botonCargarMasSets = document.getElementById('cargarMas'); 
+      
+      if (numeroPagina === 1) {
+          contenedorCatalogo.innerHTML = '<p>Cargando...</p>'; 
+      } else {
+          botonCargarMasSets.textContent = 'Cargando...';
+          botonCargarMasSets.disabled = true;
+      }
+
+      let urlPeticion = `/sets/?page=${numeroPagina}&page_size=20`; 
+      if (idTemaSeleccionado) urlPeticion += `&theme_id=${idTemaSeleccionado}`;
+
+      obtenerDatos(urlPeticion).then(datosRespuesta => { 
+        if (numeroPagina === 1) contenedorCatalogo.innerHTML = '';
+        
+        datosRespuesta.results.forEach(unSet => { 
+          const tarjetaSet = document.createElement('div'); 
+          tarjetaSet.className = 'TarjetaSet'; 
+          tarjetaSet.innerHTML = `
+            <img src="${unSet.set_img_url || 'https://via.placeholder.com/150'}" alt="${unSet.name}">
+            <h3>${unSet.name}</h3>
+            <p>ID: ${unSet.set_num}</p>
+            <a href="detalles.html?set_num=${unSet.set_num}" class="BotonDetalles">Ver detalles</a>
+          `;
+          contenedorCatalogo.appendChild(tarjetaSet);
+        });
+        
+        botonCargarMasSets.textContent = 'Cargar Más';
+        botonCargarMasSets.disabled = false;
+        botonCargarMasSets.style.display = datosRespuesta.next ? 'block' : 'none';
+        
+      }).catch(() => {
+        contenedorCatalogo.innerHTML = '<p>Error al cargar sets.</p>'; 
+        botonCargarMasSets.style.display = 'none';
+      });
+    }
+
+    document.getElementById('tematica').addEventListener('change', (evento) => { 
+      idTemaSeleccionado = evento.target.value;
+      numeroPagina = 1;
+      mostrarSets();
+    });
+
+    document.getElementById('cargarSets').addEventListener('click', () => {
+      numeroPagina = 1;
+      mostrarSets();
+    });
+
+    document.getElementById('cargarMas').addEventListener('click', () => {
+      numeroPagina++;
+      mostrarSets();
+    });
+
+    cargarTematicasAlSelect();
+  </script>
+</body>
+</html>
